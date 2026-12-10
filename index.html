@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radioactive Decay Calculator</title>
+<style>
+:root{color-scheme:light;--ink:#162d35;--muted:#587078;--accent:#087d72;--line:#d9e5e5;--paper:#fff;--bg:#eef4f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}main{max-width:780px;margin:0 auto;padding:48px 20px 32px}header{margin-bottom:26px}.eyebrow{font-size:12px;letter-spacing:.17em;font-weight:750;text-transform:uppercase;color:var(--accent)}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.045em;line-height:1.15;margin:10px 0}header p{color:var(--muted);margin:0}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,32px);box-shadow:0 8px 30px #1c434808}.formula{font-family:Georgia,serif;font-size:26px;text-align:center;background:#f0f7f6;border-radius:10px;padding:12px;margin-bottom:24px}.formula small{font:14px system-ui;color:var(--muted)}label{display:block;font-size:14px;font-weight:650;margin-bottom:6px}select,input{width:100%;font:inherit;padding:11px 12px;color:var(--ink);background:#fff;border:1px solid #b9cece;border-radius:8px;min-width:0}select:focus,input:focus,button:focus-visible{outline:3px solid #8acbc3;outline-offset:2px}.field{margin-bottom:18px}.hint{font-size:13px;color:var(--muted);margin:5px 0 0}.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.inputs .field{margin-bottom:0}.actions{display:flex;gap:10px;margin-top:24px}button{font:inherit;font-weight:700;padding:11px 20px;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:white;color:var(--ink)}button[type=submit]{flex:1;background:var(--accent);color:white;border-color:var(--accent)}button:hover{filter:brightness(.96)}.result{border-top:1px solid var(--line);margin-top:26px;padding-top:20px}.result h2{font-size:14px;color:var(--muted);font-weight:600;margin:0}.answer{font-size:clamp(25px,5vw,36px);font-weight:750;letter-spacing:-.035em;color:var(--accent);overflow-wrap:anywhere;line-height:1.3;margin:8px 0}.steps{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;background:#f5f8f8;border:1px solid var(--line);border-radius:8px;padding:12px;overflow-wrap:anywhere}.error{color:#a02525;margin:14px 0 0;font-size:14px}.example{margin-top:20px;font-size:14px;color:var(--muted)}.example button{font-size:14px;font-weight:600;padding:6px 10px;color:var(--accent)}footer{font-size:12px;color:var(--muted);margin-top:20px} [hidden]{display:none!important}@media(max-width:480px){main{padding-top:26px}.inputs{grid-template-columns:1fr}.actions button{padding:10px 12px}}
+</style>
+<meta name="author" content="Yousuf">
+</head>
+<body><main>
+<header><div class="eyebrow">Mathematics · Nuclear decay</div><h1>Radioactive Decay Calculator</h1><p>Choose an unknown quantity, select the data you have, and solve.</p></header>
+<section class="card" aria-label="Decay calculator">
+<div class="formula"><i>m</i> = <i>m</i><sub>0</sub>e<sup><i>kt</i></sup> &nbsp; <small>k &lt; 0</small></div>
+<form id="calculator">
+<div class="field"><label for="target">What do you want to calculate?</label><select id="target"></select></div>
+<div class="field"><label for="combo">Which data do you have?</label><select id="combo"></select></div>
+<div id="inputs" class="inputs"></div>
+<div class="actions"><button type="submit">Calculate</button><button type="button" id="reset">Reset</button></div>
+<p id="error" class="error" role="alert" hidden></p>
+</form>
+<section class="result" id="result" aria-live="polite" hidden><h2 id="resultLabel"></h2><div class="answer" id="answer"></div><div class="steps" id="steps"></div></section>
+<div class="example">Try an example: <button id="carbon" type="button">Carbon-14 age</button></div>
+</section><footer>Use consistent mass and time units. This calculator assumes ideal exponential decay and reports model-based values, not calibrated radiocarbon dates.<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:14px;">Made by <strong style="color:var(--accent)">Yousuf</strong></div></footer>
+</main>
+<script>
+const names = {m:'Remaining mass (m)',m0:'Initial mass (m₀)',k:'Decay constant (k)',t:'Time or age (t)',T:'Half-life (T)',p:'Remaining percentage (p)'};
+const symbols = {m:'m',m0:'m₀',k:'k',t:'t',T:'T',p:'p'};
+const combinations = {
+  m:[['m0','k','t'],['m0','T','t'],['m0','p']],
+  m0:[['m','k','t'],['m','T','t'],['m','p']],
+  k:[['T'],['m','m0','t'],['p','t']],
+  t:[['m','m0','k'],['m','m0','T'],['p','k'],['p','T']],
+  T:[['k'],['m','m0','t'],['p','t']],
+  p:[['m','m0'],['k','t'],['T','t']]
+};
+const $=id=>document.getElementById(id);
+const target=$('target'),combo=$('combo'),inputs=$('inputs');
+function option(select,value,text){const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o);}
+for(const key of Object.keys(names))option(target,key,names[key]);
+function clearResult(){ $('result').hidden=true; $('error').hidden=true; }
+function updateOptions(){combo.replaceChildren();combinations[target.value].forEach((keys,i)=>option(combo,i,keys.map(k=>names[k]).join(' + ')));renderInputs();}
+function renderInputs(){inputs.replaceChildren();clearResult();for(const key of combinations[target.value][Number(combo.value)]){const field=document.createElement('div');field.className='field';const label=document.createElement('label');label.htmlFor='value-'+key;label.textContent=names[key];const input=document.createElement('input');input.type='number';input.step='any';input.required=true;input.id='value-'+key;input.placeholder=({m:'e.g. 40',m0:'e.g. 100',k:'e.g. 0.0001209',t:'e.g. 5000',T:'e.g. 5730',p:'e.g. 40'})[key];input.addEventListener('input',clearResult);field.append(label,input);if(['k','t','T','p'].includes(key)){const hint=document.createElement('p');hint.className='hint';hint.textContent=({k:'Either sign is accepted; treated as negative.',t:'Use the same time unit as half-life or k.',T:'Time for 50% to remain.',p:'Enter 40 for 40%, not 0.4.'})[key];field.append(hint);}inputs.append(field);}}
+function fmt(n){if(n===0)return '0';return n.toLocaleString('en-US',{useGrouping:false,maximumSignificantDigits:12});}
+function solve(goal,v){
+  const has=k=>Object.prototype.hasOwnProperty.call(v,k);
+  for(const [key,x] of Object.entries(v)){if(!Number.isFinite(x))throw Error('Enter finite numeric values.');if(['m','m0','T'].includes(key)&&x<=0)throw Error(names[key]+' must be positive.');if(key==='t'&&x<0)throw Error('Time must be non-negative.');if(key==='p'&&(x<=0||x>100))throw Error('Percentage must be greater than 0 and at most 100.');if(key==='k'&&x===0)throw Error('The decay constant must not be zero.');}
+  if(has('m')&&has('m0')&&v.m>v.m0)throw Error('Remaining mass cannot exceed initial mass.');
+  let {m,m0,k,t,T,p}=v;let logR;const steps=[];
+  if(has('k')){k=-Math.abs(k);if(v.k>0)steps.push('Using k = −|'+fmt(v.k)+'| = '+fmt(k));}
+  if(has('p')){logR=Math.log(p)-Math.log(100);steps.push('ln(m/m₀) = ln(p/100) = '+fmt(logR));}
+  else if(has('m')&&has('m0')){const r=m/m0;logR=r>0?Math.log(r):Math.log(m)-Math.log(m0);steps.push('ln(m/m₀) = ln('+fmt(m)+'/'+fmt(m0)+') = '+fmt(logR));}
+  if(k===undefined&&T!==undefined){k=-Math.LN2/T;steps.push('k = −ln(2)/T = '+fmt(k));}
+  if(k===undefined&&logR!==undefined&&t!==undefined){if(t<=0||logR>=0)throw Error('To determine a negative decay constant, elapsed time must be positive and the remaining amount must be below 100%.');k=logR/t;steps.push('k = ln(m/m₀)/t = '+fmt(k));}
+  if(logR===undefined&&k!==undefined&&t!==undefined){logR=k*t;steps.push('ln(m/m₀) = kt = '+fmt(logR));}
+  let answer;
+  switch(goal){case 'm':answer=Math.exp(Math.log(m0)+logR);steps.push('m = m₀ × exp(ln(m/m₀))');break;
+  case 'm0':answer=Math.exp(Math.log(m)-logR);steps.push('m₀ = m / exp(ln(m/m₀))');break;
+  case 'k':answer=k;steps.push('Positive decay constant magnitude |k| = '+fmt(Math.abs(k))+' per time unit');break;
+  case 't':answer=logR/k;steps.push('t = ln(m/m₀)/k');break;
+  case 'T':answer=-Math.LN2/k;steps.push('T = −ln(2)/k');break;
+  case 'p':answer=Math.exp(logR+Math.log(100));if(answer>100&&answer<100+1e-10)answer=100;steps.push('p = 100 × exp(ln(m/m₀))');break;}
+  if(!Number.isFinite(answer)||(['m','m0','p','T'].includes(goal)&&answer<=0)||(goal==='k'&&answer>=0))throw Error('The result is outside the numeric range of this calculator.');
+  return {answer,steps};
+}
+$('calculator').addEventListener('submit',e=>{e.preventDefault();clearResult();try{const keys=combinations[target.value][Number(combo.value)];const v=Object.fromEntries(keys.map(k=>[k,$('value-'+k).valueAsNumber]));const {answer,steps}=solve(target.value,v);const output=fmt(answer)+(target.value==='p'?'%':target.value==='k'?' per time unit':['t','T'].includes(target.value)?' time units':'');$('resultLabel').textContent=names[target.value];$('answer').textContent=output;$('steps').textContent=[...steps,symbols[target.value]+' = '+fmt(answer)].join('\n');$('result').hidden=false;}catch(err){$('error').textContent=err.message;$('error').hidden=false;}});
+target.addEventListener('change',updateOptions);combo.addEventListener('change',renderInputs);$('reset').addEventListener('click',renderInputs);
+$('carbon').addEventListener('click',()=>{target.value='t';updateOptions();combo.value='3';renderInputs();$('value-p').value='40';$('value-T').value='5730';$('calculator').requestSubmit();});
+target.value='t';updateOptions();combo.value='3';renderInputs();
+</script></body></html>
